@@ -2,12 +2,16 @@
 
 ## Unreleased
 
-- Updated Next.js to 16.5.3 and emailjs to 6.1.0. CI now enforces reviewed npm installation scripts.
-- Added separate SQLite and PostgreSQL setup paths, a first inspection walkthrough and a [command reference](docs/configuration.md#everyday-development).
+## 1.0.0
+
+The first stable version carries forward the [published RC1](https://github.com/syafrialazis/workforce/releases/tag/v1.0.0-rc.1) application, dependencies and database migrations unchanged. The promotion updates version metadata, reporting guidance and [release documentation](docs/release-notes.md). Existing RC1 installations need no additional schema migration for this version.
 
 ## 1.0.0-rc.1 — 2026-12-31
 
-First release candidate for self-hosted installations on a VPN. This entry describes the initial feature set. The owner accepted this candidate for evaluation on that date. Public release approval is pending.
+First release candidate for self-hosted installations on a VPN. This entry describes the initial feature set. The owner accepted this candidate for evaluation on that date. The published tag also includes the following changes made after evaluation acceptance.
+
+- Updated Next.js to 16.5.3 and emailjs to 6.1.0. CI enforces reviewed npm installation scripts.
+- Added separate SQLite and PostgreSQL setup paths, a first inspection walkthrough and a [command reference](docs/configuration.md#everyday-development).
 
 ### Added
 

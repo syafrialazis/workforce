@@ -1,6 +1,6 @@
 # Contributing to Workforce
 
-External contributions are welcome. While the repository is private, contributors need an invitation. Follow the [code of conduct](CODE_OF_CONDUCT.md). Send security concerns through the [private reporting process](SECURITY.md).
+External contributions are welcome. For contributions from forks, a maintainer must approve the workflow run. Follow the [code of conduct](CODE_OF_CONDUCT.md). Send security concerns through the [private reporting process](SECURITY.md).
 
 ## Choose where to start
 

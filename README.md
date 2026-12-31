@@ -4,14 +4,14 @@
 
 # Workforce Management
 
-[![Evaluation release 1.0.0-rc.1](https://img.shields.io/badge/evaluation-1.0.0--rc.1-1166e8)](docs/release-notes.md)
+[![Source version 1.0.0](https://img.shields.io/badge/version-1.0.0-1166e8)](docs/release-notes.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-16754a)](LICENSE)
 
 Workforce Management is a self-hosted application for teams that assign field work, collect evidence and review completed jobs. Each work order keeps its form version, assignment history and submission attempts so a reviewer can see what changed.
 
 **Start here** · [Try locally](#local-setup) · [Install on a VPN](docs/deployment/README.md) · [Documentation](#documentation) · [Contribute](CONTRIBUTING.md)
 
-Version **1.0.0-rc.1** is available for evaluation on a private VPN. Review the [release notes](docs/release-notes.md) for testing coverage and limitations before deploying.
+This source tree targets **1.0.0** for self-hosting on a private VPN. Choose a tagged version from [GitHub Releases](https://github.com/syafrialazis/workforce/releases). Review the [release notes](docs/release-notes.md) for testing coverage and limitations before deploying.
 
 ![Administrator dashboard showing active work orders, overdue work, pending requests and the assignment queue](docs/screenshots/dashboard.png)
 

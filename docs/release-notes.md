@@ -1,8 +1,12 @@
-# Workforce Management 1.0.0-rc.1
+# Workforce Management 1.0.0
 
-**Accepted on 2026-12-31 for evaluation on a private VPN.** Public distribution and production use still require separate approval.
+Workforce supports self-hosted work orders on a private VPN, from publishing a form and assigning work through evidence collection, revisions, review and completed PDF reports. See the [changelog](../CHANGELOG.md) and [published versions](https://github.com/syafrialazis/workforce/releases).
 
-This first source candidate covers the workflow from publishing a form and assigning work through evidence collection, review, revisions and completed PDF reports. See the [changelog](../CHANGELOG.md) for the feature list.
+## Moving from RC1
+
+The [RC1 source](https://github.com/syafrialazis/workforce/releases/tag/v1.0.0-rc.1) and 1.0.0 share the same application code, dependency versions and migrations. Preserve configuration and secrets, the database and evidence together. In particular, keep any SQLite file inside the old installation safe before replacing source. Verify a [paired backup](deployment/backup-recovery.md) and rehearse recovery first.
+
+Follow the [installation guide](deployment/README.md) in a fresh directory. Reuse the existing database and evidence paths, generate the client for the same provider and verify migration status. An up-to-date RC1 database needs no new migrations or administrator bootstrap. Rebuild, restart and confirm sign-in, an existing submission and its evidence before reopening access.
 
 ## Install and evaluate
 
@@ -15,11 +19,11 @@ For an existing installation, preserve the previous source and a verified [paire
 
 ## Verification on the development branch
 
-[Hosted CI at c6cec2a](https://github.com/syafrialazis/workforce/actions/runs/53021312885) passed clean installs, generation and builds for both providers on Windows Server 2025 and Ubuntu 24.04. Each job passed 626 regression tests using isolated SQLite. Only the Windows PostgreSQL job also exercised a live PostgreSQL 17 cluster. See [Unreleased](../CHANGELOG.md#unreleased) for changes since evaluation acceptance.
+[RC1 CI at dc666db](https://github.com/syafrialazis/workforce/actions/runs/53025070788) passed clean installs, generation and builds for both providers on Windows Server 2025 and Ubuntu 24.04. Each job passed 626 regression tests using isolated SQLite. Only the Windows PostgreSQL job also exercised a live PostgreSQL 17 cluster. The [earlier recovery checks](deployment/installation-acceptance.md) exercised evidence recovery on both providers. Each operator still needs to rehearse full recovery at their site.
 
 ## What to check before adoption
 
-- [Earlier installation tests](deployment/installation-acceptance.md) covered both databases on Windows x64 at 0.1.0. The candidate passed local builds for both providers using installed dependencies. Repeat the complete fresh installation, first sign-in and authenticated workflow on this candidate for both operating systems and providers. Live SMTP delivery also remains unverified. Ctrl+C left both test servers running. Verify shutdown and use the [Windows emergency procedure](deployment/windows.md#verify-shutdown) only after draining traffic.
+- [Earlier installation tests](deployment/installation-acceptance.md) covered both databases on Windows x64 at 0.1.0. Full fresh installation and authenticated workflow checks on 1.0.0 across both operating systems and providers, live SMTP delivery and a field pilot remain unverified. Validate remote PostgreSQL TLS, proxy configuration and service restart at your site. Ctrl+C left both test servers running. Verify shutdown and use the [Windows emergency procedure](deployment/windows.md#verify-shutdown) only after draining traffic.
 - A valid submission can exceed the [PDF limits](features/completed-work-order-pdf.md#development-assumption-for-attachments) of 25 originals or 50 MiB combined. Review templates against these limits. Treat [capacity figures](deployment/capacity-planning.md) as development estimates.
 - The [MySQL advisory](security/security-assessment.md) remains deferred until MySQL is considered. The SQLite dependency chain still uses deprecated prebuild-install 7.1.3. Revisit it during SQLite upgrades or if native installation fails.
 - Retain the [MIT license](../LICENSE) and [third-party notices](distribution-inventory.md#third-party-materials) when redistributing source. The source package excludes the basemap archive.

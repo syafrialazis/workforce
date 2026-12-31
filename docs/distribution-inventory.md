@@ -1,6 +1,6 @@
-# Proposed source distribution
+# Source distribution
 
-On 2027-01-01 the reviewed development snapshot at `c6cec2a` contained 683 files. See the [distribution review](security/security-remediation-tracker.md) for the history review and [release notes](release-notes.md) for CI coverage. It includes this document. Recheck the actual release contents and any history intended for publication before sign-off. Ignore rules alone cannot prove what an archive or a repository contains.
+The public [RC1 archive](https://github.com/syafrialazis/workforce/releases/tag/v1.0.0-rc.1) matched all 683 tracked files at `dc666db` in the anonymous download check. The 1.0.0 preparation changes existing files only. Verify the final archive against its own tag. See the [distribution review](security/security-remediation-tracker.md) and [release notes](release-notes.md).
 
 | Location | Files | Include                                                                                                                                                                                                                                                                                                                                                  |
 | -------- | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,7 +11,7 @@ On 2027-01-01 the reviewed development snapshot at `c6cec2a` contained 683 files
 | public   |   268 | Static assets, map styles, sprites, glyphs and [notices](../public/maps/licenses/)                                                                                                                                                                                                                                                                       |
 | scripts  |    16 | Bootstrap, provider preparation, synthetic data tooling and isolated test runners                                                                                                                                                                                                                                                                        |
 | src      |   298 | Application and tests including both Excel templates, two report fonts and their [license](../src/lib/work-orders/report/fonts/OFL.txt)                                                                                                                                                                                                                  |
-| Total    |   683 | Proposed source snapshot before final packaging                                                                                                                                                                                                                                                                                                          |
+| Total    |   683 | RC1 source inventory                                                                                                                                                                                                                                                                                                                                     |
 
 Keep private environments, databases and backups, evidence, source archives, experiments, scratch directories, installed dependencies and build output outside the release. Regenerate the Prisma client and derived PostgreSQL schema using the [provider instructions](configuration.md#generating-the-selected-client). Next.js generates its environment type declarations. Provision local map archives separately using the [basemap guide](maps/local-basemaps.md).
 
@@ -43,7 +43,7 @@ R3 found one worksheet row in each bundled workbook and no formula elements or e
 
 ## Before publication
 
-- Verify a confidential channel for [security reports](../SECURITY.md) and conduct concerns. Enable private vulnerability reporting when the repository becomes public and check that the reporting option is visible to an external contributor. Confirm the issue chooser, support links and pull request template work on the default branch. Confirm Issues is available for [ordinary support](../SUPPORT.md).
+- Verify a confidential channel for [security reports](../SECURITY.md) and conduct concerns. Check that the reporting option is visible to an external contributor. Confirm the issue chooser, support links and pull request template work on the default branch. Confirm Issues is available for [ordinary support](../SUPPORT.md).
 - Review files independently of ignore rules. In particular, review existing history, custom evidence paths and any archives, logs, credentials and database exports before sharing.
 
 - Review the exact candidate for private material, including local paths, historical notes and bundled workbook contents. Decide whether maintainer instructions and internal planning records belong in the public source. Preserve linked documentation when preparing any smaller archive.
