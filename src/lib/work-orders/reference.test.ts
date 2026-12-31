@@ -1,7 +1,5 @@
-import { once } from 'node:events';
-import { Worker } from 'node:worker_threads';
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
-import { testDatabase } from '@/lib/test-database';
+import { testDatabase, withCompetingWriter } from '@/lib/test-database';
 import { allocateWorkOrderReference } from './reference';
 import { checkReferenceAllocation } from './test-reference';
 
@@ -58,27 +56,7 @@ it('allocates unique numbers for simultaneous requests', async () => {
 });
 
 it('observes a competing writer on an independent SQLite connection', async () => {
-  // Keep the other writer off this event loop while the synchronous adapter waits.
-  const worker = new Worker(
-    `
-    const { parentPort, workerData } = require('node:worker_threads');
-    // A concurrent reader can briefly hold a shared lock during COMMIT.
-    const db = new (require('node:sqlite').DatabaseSync)(workerData, { timeout: 2000 });
-    db.exec("BEGIN IMMEDIATE; INSERT INTO WorkOrderSequence VALUES ('202608', 9)");
-    parentPort.postMessage('locked');
-    setTimeout(() => { db.exec('COMMIT'); db.close(); }, 150);
-  `,
-    { eval: true, workerData: file },
-  );
-  try {
-    await once(worker, 'message');
-    const [[exitCode], reference] = await Promise.all([
-      once(worker, 'exit'),
-      allocate('2026-08-15'),
-    ]);
-    expect(exitCode).toBe(0);
-    expect(reference).toBe('WO-202608-000010');
-  } finally {
-    await worker.terminate();
-  }
+  await withCompetingWriter(file, { kind: 'reference' }, async () => {
+    expect(await allocate('2026-08-15')).toBe('WO-202608-000010');
+  });
 });
