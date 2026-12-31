@@ -8,7 +8,7 @@
 | I suspect a security problem              | Follow [SECURITY.md](SECURITY.md) before sharing details.                                                                |
 | I want to propose a change                | Read [CONTRIBUTING.md](CONTRIBUTING.md).                                                                                 |
 
-For ordinary bugs and feature requests, search [Issues](https://github.com/syafrialazis/workforce/issues) first. Access requires an invitation while the repository is private. If Issues is unavailable, contact the person who provided access.
+For ordinary bugs and feature requests, search [Issues](https://github.com/syafrialazis/workforce/issues) first.
 
 Include the Workforce version, OS, database provider, browser where relevant, steps using synthetic data, and expected and actual results. Remove personal details, internal addresses and secrets. Do not upload environment files, raw logs, workbooks, reports or evidence from a real installation. Treat issues as potentially public, even in a private repository.
 
