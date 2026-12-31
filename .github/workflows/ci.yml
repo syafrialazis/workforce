@@ -40,7 +40,7 @@ jobs:
           node-version: '26.15.0'
           package-manager-cache: false
       - name: Install locked dependencies
-        run: npm ci --include=dev --strict-peer-deps --no-fund
+        run: npm ci --include=dev --strict-peer-deps --strict-allow-scripts --no-fund
       - name: Use the canonical runner temp path for Windows filesystem tests
         if: runner.os == 'Windows'
         shell: pwsh
