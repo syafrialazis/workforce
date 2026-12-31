@@ -41,6 +41,11 @@ jobs:
           package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci --include=dev --strict-peer-deps --no-fund
+      - name: Use the canonical runner temp path for Windows filesystem tests
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          node -e "const fs = require('node:fs'); const dir = fs.realpathSync.native(process.env.RUNNER_TEMP); fs.appendFileSync(process.env.GITHUB_ENV, 'TEMP=' + dir + '\nTMP=' + dir + '\n')"
       - name: Prepare isolated build settings
         shell: bash
         run: |
