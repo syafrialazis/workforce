@@ -15,7 +15,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import { PrismaClient } from '@/generated/prisma/client';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { testDatabase } from '@/lib/test-database';
+import { testDatabase, withCompetingWriter } from '@/lib/test-database';
 import {
   requireRole,
   requireAdministrator,
@@ -2850,27 +2850,13 @@ it('rolls back when an event cannot be recorded', async () => {
 });
 
 it('recovers when a competing SQLite writer releases the lock', async () => {
-  const other = new DatabaseSync(file);
-  other.exec('BEGIN IMMEDIATE');
-  const release = setTimeout(() => other.exec('ROLLBACK'), 15);
-  try {
-    await run(create());
-  } finally {
-    clearTimeout(release);
-    other.close();
-  }
+  await withCompetingWriter(file, { kind: 'release' }, () => run(create()));
 });
 
 it('stops retrying persistent contention without consuming a reference', async () => {
-  const other = new DatabaseSync(file);
   const request = create();
   const before = await db.workOrderSequence.findMany();
-  other.exec('BEGIN IMMEDIATE');
-  try {
-    await reject(request);
-  } finally {
-    other.close();
-  }
+  await withCompetingWriter(file, { kind: 'hold' }, () => reject(request));
   expect(await db.workOrderSequence.findMany()).toEqual(before);
   expect(
     await db.workOrderHistory.count({ where: { creationRequestId: request.creationRequestId } }),
@@ -2930,29 +2916,27 @@ it('commits exactly one outcome when publication and deletion compete for a draf
 it('rechecks the latest template after losing a publication race', async () => {
   const content = await template('Race');
   const { id } = await run(create(content));
-  const other = new DatabaseSync(file);
-  other.exec('BEGIN IMMEDIATE');
-  other
-    .prepare(
-      'INSERT INTO WorkOrderTemplateVersion (id,templateId,version,name,definition,publishedBy) VALUES (?,?,2,?,?,?)',
-    )
-    .run(crypto.randomUUID(), content.templateId, 'Race', JSON.stringify(definition), admin);
-  const release = setTimeout(() => other.exec('COMMIT'), 15);
-  try {
-    expect(await manageWorkOrder({ action: 'publish', id, revision: 0, content })).toMatchObject({
-      ok: false,
-      message: expect.stringContaining('latest published'),
-    });
-    expect(await workOrderDetails(id)).toMatchObject({
-      revision: 0,
-      status: 'DRAFT',
-      templateCurrent: false,
-      history: [{ event: 'CREATED' }],
-    });
-  } finally {
-    clearTimeout(release);
-    other.close();
-  }
+  await withCompetingWriter(
+    file,
+    {
+      kind: 'publish',
+      templateId: content.templateId,
+      definition: JSON.stringify(definition),
+      admin,
+    },
+    async () => {
+      expect(await manageWorkOrder({ action: 'publish', id, revision: 0, content })).toMatchObject({
+        ok: false,
+        message: expect.stringContaining('latest published'),
+      });
+      expect(await workOrderDetails(id)).toMatchObject({
+        revision: 0,
+        status: 'DRAFT',
+        templateCurrent: false,
+        history: [{ event: 'CREATED' }],
+      });
+    },
+  );
 });
 
 it('compares normalized points on retry and preserves or clears coordinates explicitly', async () => {

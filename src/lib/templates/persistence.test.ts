@@ -1,7 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { PrismaClient } from '@/generated/prisma/client';
-import { testDatabase } from '@/lib/test-database';
+import { testDatabase, withCompetingWriter } from '@/lib/test-database';
 import { administratorWrite } from '@/lib/auth/administrator-write';
 import { requireRole } from '@/lib/auth/authorization';
 import { manageTemplate } from './mutations';
@@ -182,13 +181,9 @@ it('leaves the draft intact when SQLite stays busy and allows publication after 
   const id = await create('Busy');
   const publish = () =>
     manageTemplate({ action: 'publish', id, revision: 0, content: form('Busy') });
-  const writer = new DatabaseSync(database.file);
-  try {
-    writer.exec('BEGIN IMMEDIATE');
+  await withCompetingWriter(database.file, { kind: 'hold' }, async () => {
     expect(await publish()).toMatchObject({ ok: false });
-  } finally {
-    writer.close();
-  }
+  });
   expect(await templateHistory(id)).toEqual([]);
   expect(await templateDetails(id)).toMatchObject({ revision: 0, draft: { name: 'Busy' } });
   expect(await publish()).toMatchObject({ ok: true, version: 1 });
