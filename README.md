@@ -9,7 +9,7 @@
 
 Workforce Management is a self-hosted application for teams that assign field work, collect evidence and review completed jobs. Each work order keeps its form version, assignment history and submission attempts so a reviewer can see what changed.
 
-**Start here** · [Try locally with SQLite](#local-setup) · [Install on a VPN](docs/deployment/README.md) · [Documentation](#documentation) · [Contribute](CONTRIBUTING.md)
+**Start here** · [Try locally](#local-setup) · [Install on a VPN](docs/deployment/README.md) · [Documentation](#documentation) · [Contribute](CONTRIBUTING.md)
 
 Version **1.0.0-rc.1** is available for evaluation on a private VPN. Review the [release notes](docs/release-notes.md) for testing coverage and limitations before deploying.
 
@@ -36,60 +36,142 @@ The dashboard above and the examples below use synthetic inspection records. Sel
 
 ## Choose an installation
 
-Use Node.js 26.x and npm 11.x. Windows x64 was used for installation testing. Linux instructions are available, and Linux verification remains open.
+For a first inspection on one computer, choose **SQLite**. It needs a persistent local disk and serializes writes. Never use a network share, NAS or synced folder for the active file. Choose **PostgreSQL 17** for a team with a database administrator or a database on another host. Switching providers does not transfer records.
 
-| Goal                                         | Start here                                                                                                                                                                                             |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Try the application on a Windows workstation | Follow [local setup](#local-setup) in a fresh folder using Node.js 26.x and npm 11.x.                                                                                                                  |
-| Deploy on Windows Server or Linux            | Follow the [self-hosting guide](docs/deployment/README.md). Run one Node.js service behind an [HTTPS reverse proxy](docs/deployment/reverse-proxy.md) on the VPN.                                      |
-| Choose storage                               | Use [PostgreSQL 17 or local-disk SQLite](docs/deployment/databases.md). Network shares, NAS and synchronized folders are unsupported for an active SQLite database.                                    |
-| Prepare for users                            | Estimate [storage and memory](docs/deployment/capacity-planning.md), rehearse [recovery](docs/deployment/backup-recovery.md) and complete the [site checklist](docs/security/deployment-checklist.md). |
-
-**Before first use**, configure private evidence storage if workers will upload files. The [example configuration](.env.example) disables maps so you can start without the separate map archive. Manual coordinates and distance calculations remain available. To enable maps, [provision the map data](docs/maps/local-basemaps.md) and set `MAP_ENABLED=true`.
-
-## First sign-in
-
-There is no default password or public registration. The fresh setup below runs `npm run admin:create` once against the migrated database. In a private terminal enter a display name, work email and a unique 15–128 character passphrase twice. Skip bootstrap if an administrator already exists.
-
-Open [local login](http://localhost:3000/login) after starting the development server, or use your site's HTTPS address. In **Users**, [create accounts](docs/features/user-management.md) or [import users](docs/features/bulk-user-import.md). For a first walkthrough, create a worker and a reviewer, publish a form with a required text field and follow one order through approval.
+Workforce runs on Node.js with Next.js App Router, TypeScript and Prisma. The walkthrough below runs a development server on your computer. For a shared installation, go straight to [deployment](#deployment).
 
 ## Local setup
 
-The fresh setup below uses SQLite. For an existing SQLite or PostgreSQL 17 workspace, follow [everyday development](docs/configuration.md#everyday-development). Review [provisioning and staging](docs/configuration.md#postgresql-17-verification-and-staging) before preparing a PostgreSQL database.
+Use a fresh directory and synthetic records. For an existing installation, skip initialization and follow [subsequent starts](#subsequent-starts). Run each command separately from the project root in PowerShell. On Linux use `npm` in place of `npm.cmd` and the shell commands indicated below. Stop if a command fails.
 
-Use Node.js 26.x and npm 11.x. The development environment used Node 26.15.0 and npm 11.21.3 on Windows x64. Run the following from a fresh project root in PowerShell. Stop if you have an existing installation. The clean install replaces the dependency directory.
+### 1. Get the source and install dependencies
 
-```powershell
-npm.cmd ci --strict-peer-deps
-if ($LASTEXITCODE) { throw 'Installation failed' }
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+Extract the source archive or clone with a SHA-256 capable Git client. Private repositories require access.
+
+```sh
+git clone https://github.com/syafrialazis/workforce.git
+cd workforce
 ```
 
-Configure both secrets as described in [authentication security](docs/security/authentication.md). Leave `MAP_ENABLED=false` for a trial without maps. Confirm the effective provider is SQLite and the target is the new file `file:./prisma/dev.db` before continuing.
+Check for Node.js 26.x and npm 11.x. Use the tested pair 26.15.0 and 11.21.3 to reproduce the installation. The clean install replaces `node_modules` and downloads native components. Keep development tools installed for Prisma and the build.
+
+```sh
+node --version
+npm --version
+npm ci --include=dev --strict-peer-deps --strict-allow-scripts --no-fund
+```
+
+### 2. Configure the local application
+
+In a private directory, create `.env` from [the example](.env.example). This command generates separate random secrets for sessions and login throttling without printing them. It refuses to replace an existing file.
+
+```sh
+node -e "const fs=require('node:fs'),crypto=require('node:crypto');fs.writeFileSync('.env',fs.readFileSync('.env.example','utf8').replace(/^(NEXTAUTH_SECRET|LOGIN_THROTTLE_SECRET)=.*/gm,(_,key)=>key+'='+crypto.randomBytes(32).toString('hex')),{flag:'wx',mode:0o600})"
+```
+
+Keep the file private. Check for conflicting shell variables and `.env.local` overrides before selecting a database. Keep `NEXTAUTH_URL` at `http://localhost:3000` and use that exact origin. Set `APP_TIME_ZONE` to your IANA zone if you need a different display time than `Asia/Jakarta`.
+
+Leave SMTP and maps disabled for the first exercise. You can still enter coordinates and calculate distances. For later use, configure [private evidence storage](docs/configuration.md) before uploads and [local map data](docs/maps/local-basemaps.md) before enabling maps.
+
+### 3. Prepare one database
+
+**Migrations change the selected database.** Verify the target and obtain approval before applying them. These instructions assume an empty database. For existing data, rehearse [backup and recovery](docs/deployment/backup-recovery.md) first.
+
+#### SQLite on local disk
+
+Keep `DATABASE_PROVIDER=sqlite` and `DATABASE_URL="file:./prisma/dev.db"`. Validate the SQLite schema and generate the client. Create the empty file once. The exclusive open stops if the file exists.
+
+```sh
+npm run db:validate
+npm run db:generate
+node -e "const fs=require('node:fs');fs.closeSync(fs.openSync('prisma/dev.db','wx',0o600))"
+```
+
+Continue to [apply the migrations](#apply-the-migrations).
+
+#### PostgreSQL 17
+
+Have the database administrator provision a database and dedicated empty `workforce` schema owned by `workforce_migration`. Give `workforce_app` schema usage and runtime privileges only. Use separate login passwords and set the database search path to `workforce` for both roles. Review [role permissions and TLS](docs/configuration.md#postgresql-17-verification-and-staging) with the administrator. For remote servers, use the certificate hostname and configure trust for both connections.
+
+Remove `DATABASE_URL` from the local configuration. For a local server use these settings and supply `DATABASE_PASSWORD` privately for the runtime login.
+
+```dotenv
+DATABASE_PROVIDER=postgresql
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
+DATABASE_NAME=workforce
+DATABASE_USERNAME=workforce_app
+```
+
+```sh
+npm run db:validate
+npm run db:generate
+```
+
+Expect the derived PostgreSQL schema and client. Open a separate terminal at the same project root for the next step. Override `DATABASE_USERNAME` and `DATABASE_PASSWORD` there with the migration owner's credentials using your secret manager. Confirm the same database and schema.
+
+#### Apply the migrations
+
+Use the installed Prisma CLI to apply the committed migrations and verify that the schema is current.
 
 ```powershell
-if (Test-Path prisma/dev.db) { throw 'Database already exists. Verify the installation.' }
-npm.cmd run db:generate
-if ($LASTEXITCODE) { throw 'Client generation failed' }
-# Only for a new installation using the example DATABASE_URL, after migration approval
-New-Item -ItemType File prisma/dev.db -ErrorAction Stop
 .\node_modules\.bin\prisma.cmd migrate deploy
-if ($LASTEXITCODE) { throw 'Migration failed' }
 .\node_modules\.bin\prisma.cmd migrate status
-if ($LASTEXITCODE) { throw 'Check migration history before continuing' }
-npm.cmd run check
-if ($LASTEXITCODE) { throw 'Project checks failed' }
-# Fresh installation only. Follow the first sign-in instructions above.
-npm.cmd run admin:create
-if ($LASTEXITCODE) { throw 'Verify administrator setup before starting' }
-npm.cmd run dev -- --hostname localhost
 ```
 
-Open http://localhost:3000 and stop with Ctrl+C. For production verification run `npm run build` then `npm run start -- --hostname localhost`. Use npm.cmd in PowerShell if script execution is restricted. If Windows leaves a listener running, follow the [shutdown guide](docs/deployment/windows.md#verify-shutdown).
+On Linux use the equivalent commands.
+
+```sh
+./node_modules/.bin/prisma migrate deploy
+./node_modules/.bin/prisma migrate status
+```
+
+For PostgreSQL, close the migration terminal and return to the runtime login before continuing.
+
+## First sign-in
+
+There is no public registration or default password. On a fresh migrated database, create the first administrator once in a private terminal.
+
+```sh
+npm run admin:create
+```
+
+Enter a display name, work email and a unique 15–128 character passphrase twice. Expect **Initial administrator created.** If an administrator already exists, use that account. Start the server and open [local login](http://localhost:3000/login).
+
+```sh
+npm run dev -- --hostname localhost
+```
 
 ## Using Workforce
 
-For phone and tablet testing, follow [LAN development over HTTPS](docs/security/lan-development.md). The guide covers certificate trust, switching back to localhost and keeping development settings out of production.
+### Try a pump inspection
+
+1. As administrator, open **User Management** and create a worker and a reviewer. Use separate browser profiles for the three roles. With email disabled, copy each manual activation link within five minutes and deliver it privately. Each recipient sets a password within 24 hours and signs in.
+2. Create a template called **Pump inspection** with a required text field **Pump tag**. Publish it, then create and publish an unassigned work order using that version.
+3. As the worker, claim the order in **Available Work**. In **My Work**, select **Start Work**, enter `P-104` and choose **Submit for Review**.
+4. As the reviewer, claim the item in **Available Reviews**. In **My Reviews**, choose **View Submission** and check the tag. Approve it or request a revision and review the corrected submission.
+5. As administrator, check the completed order and download its PDF. A valid submission can exceed the report limits described above.
+
+### Subsequent starts
+
+Stop with Ctrl+C and [verify shutdown on Windows](docs/deployment/windows.md#verify-shutdown). From the same directory, run `npm run dev -- --hostname localhost` again. Keep the database and secrets. After changing provider or schema, regenerate the client before restarting.
+
+## Deployment
+
+On Windows Server or Linux, follow the [self-hosting guide](docs/deployment/README.md). Run one persistent Node.js service behind an [HTTPS reverse proxy](docs/deployment/reverse-proxy.md) such as Apache, Nginx, IIS or a corporate proxy on the VPN. Use the site's HTTPS origin and service credentials. After configuration and migration, build once per version and start the service. This example assumes a proxy on the same machine.
+
+```sh
+npm run build
+npm run start -- --hostname 127.0.0.1
+```
+
+Estimate [capacity](docs/deployment/capacity-planning.md), rehearse restoring database and evidence together and complete the [site checklist](docs/security/deployment-checklist.md) before using real records. For phone testing during development, see [LAN development over HTTPS](docs/security/lan-development.md).
+
+## Troubleshooting
+
+If sign-in redirects to another host, compare the browser origin with `NEXTAUTH_URL` and restart after changes. If the database appears empty, check the working directory, effective provider and migration status before creating anything. For missing client imports run `npm run db:generate`. For native binding errors check Node version, architecture and installation warnings. See [support](SUPPORT.md) for safe diagnostic details.
+
+## Account and work order reference
 
 ### Work Orders
 
@@ -117,15 +199,23 @@ The (auth) route group serves /login. The (protected) group shares the shadcn Si
 
 ## Development
 
+### Testing
+
+After client generation, run the standard checks and build separately. The tests use isolated SQLite data even for PostgreSQL builds. See the [command reference](docs/configuration.md#everyday-development) for targeted checks, live PostgreSQL tests and demo data.
+
+```sh
+npm run check
+npm run build
+```
+
+### Implementation notes
+
 Workforce uses Next.js App Router, strict TypeScript, Tailwind CSS 4, shadcn/ui, Prisma 7, Zod and Auth.js. See the [database workflow](docs/database-development-workflow.md), [review acceptance record](docs/features/review-acceptance.md) and [security assessment](docs/security/security-assessment.md) for verification scope and known limits.
 
 Keep destinations in src/lib/navigation.ts. Enforce access independently in every protected page, action and handler. The shared layout can persist between navigations. React cache deduplicates session reads only within a server render.
 
 - Keep routes in src/app, shared infrastructure in src/lib and future shadcn components in src/components/ui. The @/ alias maps to src/.
 - Import db from @/lib/db only in server-side Node.js code. Only SQLite uses `DATABASE_URL`. For SQLite, keep the existing `file:./prisma/dev.db` setting or use a [private absolute SQLite path](docs/configuration.md#sqlite-placement). The application and administrator bootstrap require an existing database. Verify the target before using migrations or `npm run db:studio`. Use synthetic data for development. Keep .env, SQLite files and build outputs private.
-- Run `npm run db:validate` to check the schema and `npm run db:generate` after schema changes. Only run `npm run db:migrate` with explicit approval. SQLite needs persistent storage and serializes writes. Reassess before multi-instance deployment.
-- Run `npm run db:generate` before the first test on a clean checkout. Keep your application provider selected for [routine checks and PostgreSQL integration tests](docs/configuration.md#everyday-development). `npm run check` runs schema validation, typecheck, lint, format:check and tests. Use `npm test` for one Vitest run or `npm run test:watch` for watch mode. `npm run format` rewrites formatted files.
-- If client imports fail, regenerate the client. If SQLite binding loading fails, check Node version, architecture and npm installation script warnings. Check the database path and working directory before troubleshooting an empty database.
 - Review the [Prisma security note](docs/security/prisma-effect.md) before dependency changes. ESLint 10 uses direct Next.js, TypeScript and React Hooks rules. General React and JSX accessibility plugins are deferred.
 
 ## Documentation

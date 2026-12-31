@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Updated Next.js to 16.5.3 and emailjs to 6.1.0. CI now enforces reviewed npm installation scripts.
+- Added separate SQLite and PostgreSQL setup paths, a first inspection walkthrough and a [command reference](docs/configuration.md#everyday-development).
+
 ## 1.0.0-rc.1 — 2026-12-31
 
 First release candidate for self-hosted installations on a VPN. This entry describes the initial feature set. The owner accepted this candidate for evaluation on that date. Public release approval is pending.

@@ -2,6 +2,10 @@
 
 External contributions are welcome. While the repository is private, contributors need an invitation. Follow the [code of conduct](CODE_OF_CONDUCT.md). Send security concerns through the [private reporting process](SECURITY.md).
 
+## Choose where to start
+
+For help running the application or reporting a reproducible bug, see [support](SUPPORT.md). A documentation correction can be a first contribution. Include the step that confused you, the environment you tried and how you verified the revised instructions.
+
 ## Start a change
 
 For a substantial change, discuss the problem, expected outcome and compatibility impact in [Issues](https://github.com/syafrialazis/workforce/issues) first. For a small correction, open a focused pull request directly. Use a branch in your fork when permitted, or a working branch if you have write access. Target the repository's default branch.
@@ -12,6 +16,15 @@ For a substantial change, discuss the problem, expected outcome and compatibilit
 2. Follow the existing strict TypeScript and Next.js App Router conventions. Keep database access and credentials server-side. Check permissions at the operation and validate external input. Review [authentication rules](docs/security/authentication.md) for access changes.
 3. Add regression tests for changed behaviour, including invalid inputs and permission boundaries. For database changes follow the [database workflow](docs/database-development-workflow.md) and explain migration, compatibility and recovery implications. Regenerate clients instead of editing generated files.
 4. Run `npm run check` and `npm run build` with the [selected client generated](docs/configuration.md#generating-the-selected-client). For PostgreSQL changes follow the [isolated integration instructions](docs/configuration.md#postgresql-17-verification-and-staging). Never point tests at a live database.
+
+## Verify your branch
+
+Run these from the repository root after generating the selected client. Stop at the first failure and use the [command reference](docs/configuration.md#everyday-development) to isolate it.
+
+```sh
+npm run check
+npm run build
+```
 
 ## Automated checks
 
