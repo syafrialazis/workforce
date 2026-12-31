@@ -1,0 +1,32 @@
+# Contributing to Workforce
+
+External contributions are welcome. While the repository is private, contributors need an invitation. Follow the [code of conduct](CODE_OF_CONDUCT.md). Send security concerns through the [private reporting process](SECURITY.md).
+
+## Start a change
+
+For a substantial change, discuss the problem, expected outcome and compatibility impact in [Issues](https://github.com/syafrialazis/workforce/issues) first. For a small correction, open a focused pull request directly. Use a branch in your fork when permitted, or a working branch if you have write access. Target the repository's default branch.
+
+## Develop locally
+
+1. Use Node.js 26.x and npm 11.x. Follow [local setup](README.md#local-setup) in a fresh checkout with synthetic records, a local database and unique development secrets. Keep private files and evidence outside the contribution.
+2. Follow the existing strict TypeScript and Next.js App Router conventions. Keep database access and credentials server-side. Check permissions at the operation and validate external input. Review [authentication rules](docs/security/authentication.md) for access changes.
+3. Add regression tests for changed behaviour, including invalid inputs and permission boundaries. For database changes follow the [database workflow](docs/database-development-workflow.md) and explain migration, compatibility and recovery implications. Regenerate clients instead of editing generated files.
+4. Run `npm run check` and `npm run build` with the [selected client generated](docs/configuration.md#generating-the-selected-client). For PostgreSQL changes follow the [isolated integration instructions](docs/configuration.md#postgresql-17-verification-and-staging). Never point tests at a live database.
+
+## Automated checks
+
+The [CI workflow](.github/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. Each Windows and Ubuntu job installs locked dependencies, generates the selected SQLite or PostgreSQL client, runs `npm run check` and builds the app. The ordinary regression tests use isolated SQLite databases regardless of the build provider.
+
+The Windows PostgreSQL job also runs `npm run test:postgresql` with PostgreSQL 17 from the runner. This is the live database integration check. The Ubuntu PostgreSQL job verifies generation and compilation only for that provider. No site credentials are required. To reproduce a failure, follow the local setup above and use the failing job's provider and Node version.
+
+## Dependency updates
+
+[Dependabot](.github/dependabot.yml) checks npm and GitHub Actions weekly on Mondays at 09:00 Jakarta time. Related minor and patch updates may share a pull request. Review each proposal manually, including lockfile changes, peer compatibility and native bindings. Keep actions pinned to reviewed commit hashes. No automatic merge is configured here.
+
+Review [the Prisma override](docs/security/prisma-effect.md) and [existing deferrals](docs/release-notes.md) before accepting changes to the database stack. Treat new advisories independently. Maintainers should verify Dependabot alerts and security update settings separately on GitHub.
+
+## Submit for review
+
+Explain what changed and why, link related issues, list checks run and disclose anything untested. Update user documentation where applicable. Use synthetic screenshots for UI changes. Explain new dependencies, review the [Prisma override](docs/security/prisma-effect.md) and keep unrelated lockfile changes out of the request.
+
+Review the files you are submitting, including new assets and their licenses. Submit only work you have permission to share under the [project license](LICENSE) or clearly documented compatible third-party terms. Maintainers review contributions and decide what to merge and release.

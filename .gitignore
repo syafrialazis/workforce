@@ -1,0 +1,55 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+.npmrc
+
+# Local operating data. Keep real records outside the checkout.
+/evidence/
+/backups/
+/backup/
+/logs/
+*.log
+*.dump
+*.backup
+*.bak
+/*.sql
+/*.sql.gz
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+/*.db
+/*.db-*
+
+# Workstation metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Private SQLite files, sidecars and backups
+/prisma/*.db
+/prisma/*.db-*
+/prisma/*.db.*
+/prisma/postgresql/schema.prisma
+
+# Dependencies and build output
+/node_modules/
+/.sqlite-test-*/
+/.pg-test-*/
+/.next/
+/next-env.d.ts
+/src/generated/prisma/
+*.tsbuildinfo
+
+# Local source snapshot and PDF rendering experiments
+/src.zip
+/.pdf-poc/
+
+# Map preparation and provisioned archives
+/.map-prep/
+/public/maps/archives/*.pmtiles

@@ -1,0 +1,9 @@
+# Allow requests for a private contact when reporting is unavailable.
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security concern privately
+    url: https://github.com/syafrialazis/workforce/security/policy
+    about: Read the confidential reporting instructions before sharing details.
+  - name: Installation and support
+    url: https://github.com/syafrialazis/workforce/blob/HEAD/SUPPORT.md
+    about: Find installation help and the appropriate contact for account problems.

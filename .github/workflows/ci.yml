@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }}, ${{ matrix.provider }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        provider: [sqlite, postgresql]
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_PROVIDER: ${{ matrix.provider }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Preserve LF for Prettier on Windows without changing global settings.
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: 'false'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --include=dev --strict-peer-deps --no-fund
+      - name: Prepare isolated build settings
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { parseEnv } = require('node:util');
+          const random = () => require('node:crypto').randomBytes(32).toString('hex');
+          const settings = parseEnv(fs.readFileSync('.env.example', 'utf8'));
+          settings.NEXTAUTH_SECRET = random();
+          settings.LOGIN_THROTTLE_SECRET = random();
+          settings.DATABASE_PROVIDER = process.env.DATABASE_PROVIDER;
+          if (settings.DATABASE_PROVIDER === 'postgresql') {
+            delete settings.DATABASE_URL;
+            // Build only. The integration runner provisions its own cluster.
+            Object.assign(settings, {
+              DATABASE_HOST: '127.0.0.1', DATABASE_PORT: '1',
+              DATABASE_NAME: 'workforce_ci', DATABASE_USERNAME: 'workforce_ci',
+              DATABASE_PASSWORD: random(),
+            });
+          } else {
+            settings.DATABASE_URL = 'file:./prisma/ci.db';
+            fs.writeFileSync('prisma/ci.db', '', { flag: 'wx' });
+          }
+          fs.writeFileSync('.env', Object.entries(settings)
+            .map(([key, value]) => key + '=' + JSON.stringify(value)).join('\n'),
+            { flag: 'wx', mode: 0o600 });
+          NODE
+      - run: npm run db:generate
+      - run: npm run check
+      - run: npm run build
+      - name: Verify PostgreSQL 17 migrations and integration
+        if: runner.os == 'Windows' && matrix.provider == 'postgresql'
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:PGBIN;$env:PATH"
+          npm run test:postgresql

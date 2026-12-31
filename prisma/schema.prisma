@@ -1,0 +1,416 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  WORKER
+  REVIEWER
+  ADMIN
+}
+
+model User {
+  workOrderAssignmentRequestReplacement   WorkOrderAssignmentRequest[] @relation("WorkOrderAssignmentRequestReplacement")
+  workOrderAssignmentRequestResolvedBy    WorkOrderAssignmentRequest[] @relation("WorkOrderAssignmentRequestResolvedBy")
+  workOrderAssignmentRequestNominatedUser WorkOrderAssignmentRequest[] @relation("WorkOrderAssignmentRequestNominatedUser")
+  workOrderAssignmentRequestRequestedBy   WorkOrderAssignmentRequest[] @relation("WorkOrderAssignmentRequestRequestedBy")
+  workOrderAssignmentEndedBy              WorkOrderAssignment[]        @relation("WorkOrderAssignmentEndedBy")
+  workOrderAssignmentAssignedBy           WorkOrderAssignment[]        @relation("WorkOrderAssignmentAssignedBy")
+  workOrderAssignmentUser                 WorkOrderAssignment[]        @relation("WorkOrderAssignmentUser")
+  workOrderReviewFinalizedBy              WorkOrderReview[]            @relation("WorkOrderReviewFinalizedBy")
+  workOrderReviewDraftSavedBy             WorkOrderReview[]            @relation("WorkOrderReviewDraftSavedBy")
+  workOrderDraftSavedBy                   WorkOrder[]                  @relation("WorkOrderDraftSavedBy")
+  id                                      String                       @id @default(uuid())
+  email                                   String                       @unique
+  name                                    String
+  passwordHash                            String
+  role                                    Role                         @default(WORKER)
+  isActive                                Boolean                      @default(true)
+  sessionVersion                          Int                          @default(0)
+  lastLoginAt                             DateTime?
+  mustChangePassword                      Boolean                      @default(false)
+  temporaryPasswordExpiresAt              DateTime?
+  activationTokenHash                     String?                      @unique
+  activationExpiresAt                     DateTime?
+  passwordChangedAt                       DateTime?
+  createdAt                               DateTime                     @default(now())
+  createdBy                               String?
+  updatedAt                               DateTime                     @updatedAt
+  updatedBy                               String?
+  creator                                 User?                        @relation("Creator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater                                 User?                        @relation("Updater", fields: [updatedBy], references: [id], onDelete: Restrict)
+  createdUsers                            User[]                       @relation("Creator")
+  updatedUsers                            User[]                       @relation("Updater")
+  createdTemplates                        WorkOrderTemplate[]          @relation("TemplateCreator")
+  updatedTemplates                        WorkOrderTemplate[]          @relation("TemplateUpdater")
+  publishedTemplates                      WorkOrderTemplateVersion[]
+  createdWorkOrders                       WorkOrder[]                  @relation("WorkOrderCreator")
+  updatedWorkOrders                       WorkOrder[]                  @relation("WorkOrderUpdater")
+  assignedWorkOrders                      WorkOrder[]                  @relation("WorkOrderAssignee")
+  workOrderHistory                        WorkOrderHistory[]
+  reviewedOrders                          WorkOrder[]                  @relation("OrderReviewer")
+  submissions                             WorkOrderSubmission[]
+  reviews                                 WorkOrderReview[]
+  uploadedEvidence                        WorkOrderEvidence[]
+}
+
+model WorkOrderTemplate {
+  id               String                     @id @default(uuid())
+  revision         Int                        @default(0)
+  isActive         Boolean                    @default(true)
+  publishedNameKey String?                    @unique
+  draftNameKey     String?                    @unique
+  draftName        String?
+  draftDescription String?
+  draftDefinition  Json?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+  createdBy        String
+  updatedBy        String
+  creator          User                       @relation("TemplateCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater          User                       @relation("TemplateUpdater", fields: [updatedBy], references: [id], onDelete: Restrict)
+  versions         WorkOrderTemplateVersion[]
+}
+
+model WorkOrderTemplateVersion {
+  submissions          WorkOrderSubmission[]
+  id                   String                @id @default(uuid())
+  templateId           String
+  version              Int
+  name                 String
+  description          String?
+  definition           Json
+  publishedAt          DateTime              @default(now())
+  publishedBy          String
+  template             WorkOrderTemplate     @relation(fields: [templateId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  publisher            User                  @relation(fields: [publishedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  workOrders           WorkOrder[]
+  workOrderHistory     WorkOrderHistory[]    @relation("OrderVersion")
+  previousOrderHistory WorkOrderHistory[]    @relation("PreviousOrderVersion")
+
+  @@unique([templateId, version])
+}
+
+model LoginThrottle {
+  key             String  @id
+  attempts        Int
+  windowStartedAt BigInt
+  blockedUntil    BigInt?
+  updatedAt       BigInt
+
+  @@index([updatedAt])
+}
+
+enum WorkOrderStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum WorkOrderPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum WorkOrderExecutionStatus {
+  EN_ROUTE
+  IN_PROGRESS
+  AWAITING_REVIEW
+  UNDER_REVIEW
+  REVISION_REQUESTED
+  COMPLETED
+}
+
+enum WorkOrderEvent {
+  AMENDED
+  CANCELLED
+  ASSIGNMENT_REQUESTED
+  ASSIGNMENT_REQUEST_WITHDRAWN
+  ASSIGNMENT_REQUEST_APPROVED
+  ASSIGNMENT_REQUEST_REJECTED
+  ASSIGNMENT_REQUEST_INVALIDATED
+  ASSIGNMENT_RELEASED
+  ASSIGNMENT_REASSIGNED
+  EN_ROUTE
+  WORK_STARTED
+  RESPONSES_SAVED
+  EVIDENCE_ADDED
+  EVIDENCE_REPLACED
+  EVIDENCE_REMOVED
+  SUBMITTED_FOR_REVIEW
+  REVIEW_CLAIMED
+  REVIEW_DRAFT_SAVED
+  REVISION_REQUESTED
+  RESUBMITTED_FOR_REVIEW
+  REVIEW_APPROVED
+  CREATED
+  UPDATED
+  TEMPLATE_CHANGED
+  PUBLISHED
+  UNPUBLISHED
+  CLAIMED
+  WORKLOAD_THRESHOLD_EXCEEDED
+  DELETED
+}
+
+model WorkOrder {
+  cancelledAt DateTime?
+  draftSavedById     String?
+  draftSavedBy       User?                        @relation("WorkOrderDraftSavedBy", fields: [draftSavedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignments        WorkOrderAssignment[]
+  assignmentRequests WorkOrderAssignmentRequest[]
+  id                 String                       @id @default(uuid())
+  referenceNumber    String                       @unique
+  revision           Int                          @default(0)
+  title              String
+  instructions       String?
+  targetAsset        String?
+  location           String?
+  latitude           Float?
+  longitude          Float?
+  priority           WorkOrderPriority            @default(NORMAL)
+  status             WorkOrderStatus              @default(DRAFT)
+  dueDate            String?
+  templateVersionId  String
+  publishedAt        DateTime?
+  firstPublishedAt   DateTime?
+  assignedToId       String?
+  claimedAt          DateTime?
+  executionStatus    WorkOrderExecutionStatus?
+  enRouteAt          DateTime?
+  startedAt          DateTime?
+  draftSavedAt       DateTime?
+  submittedAt        DateTime?
+  responses          Json?
+  evidence           WorkOrderEvidence[]
+  reviewerId         String?
+  reviewerClaimedAt  DateTime?
+  completedAt        DateTime?
+  submissionNumber   Int                          @default(0)
+  reviewer           User?                        @relation("OrderReviewer", fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  submissions        WorkOrderSubmission[]
+  currentEvidence    WorkOrderCurrentEvidence[]
+  assignedTo         User?                        @relation("WorkOrderAssignee", fields: [assignedToId], references: [id], onDelete: Restrict)
+  createdAt          DateTime                     @default(now())
+  updatedAt          DateTime                     @updatedAt
+  createdBy          String
+  updatedBy          String
+  creator            User                         @relation("WorkOrderCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater            User                         @relation("WorkOrderUpdater", fields: [updatedBy], references: [id], onDelete: Restrict)
+  templateVersion    WorkOrderTemplateVersion     @relation(fields: [templateVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  history            WorkOrderHistory[]
+
+  @@index([reviewerId, executionStatus])
+  @@index([executionStatus, submittedAt])
+  @@index([status, updatedAt])
+  @@index([assignedToId, status])
+  @@index([templateVersionId])
+  @@index([dueDate])
+  @@index([completedAt, id])
+  @@index([firstPublishedAt])
+  @@index([cancelledAt])
+}
+
+model WorkOrderEvidence {
+  id           String    @id @default(uuid())
+  workOrderId  String
+  fieldId      String
+  originalName String
+  mediaType    String
+  sizeBytes    Int
+  sha256       String
+  uploadedBy   String
+  uploadedAt   DateTime  @default(now())
+  workOrder    WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  uploader     User      @relation(fields: [uploadedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  current   WorkOrderCurrentEvidence?
+  submitted WorkOrderSubmissionEvidence[]
+}
+
+model WorkOrderSequence {
+  monthKey   String @id
+  lastNumber Int
+}
+
+model WorkOrderHistory {
+  administrativeReason String?
+  administrativeDetails Json?
+  assignmentId        String?
+  assignmentRequestId String?
+  assignmentReason    String?
+  assignment          WorkOrderAssignment?        @relation(fields: [assignmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignmentRequest   WorkOrderAssignmentRequest? @relation(fields: [assignmentRequestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  submissionId        String?
+  submission          WorkOrderSubmission?        @relation(fields: [submissionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  id                  String                      @id @default(uuid())
+  workOrderId         String?
+  referenceNumber     String
+  event               WorkOrderEvent
+  revision            Int
+  templateVersionId   String?
+  previousVersionId   String?
+  actorId             String
+  creationRequestId   String?
+  activeWorkload      Int?
+  recommendedWorkload Int?
+  fieldId             String?
+  createdAt           DateTime                    @default(now())
+  workOrder           WorkOrder?                  @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  actor               User                        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  templateVersion     WorkOrderTemplateVersion?   @relation("OrderVersion", fields: [templateVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  previousVersion     WorkOrderTemplateVersion?   @relation("PreviousOrderVersion", fields: [previousVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([actorId, creationRequestId])
+  @@index([workOrderId, createdAt])
+  @@index([referenceNumber, createdAt])
+}
+
+model WorkOrderCurrentEvidence {
+  workOrderId String
+  fieldId     String
+  evidenceId  String            @unique
+  workOrder   WorkOrder         @relation(fields: [workOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evidence    WorkOrderEvidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([workOrderId, fieldId])
+}
+
+model WorkOrderSubmission {
+  id                String                        @id @default(uuid())
+  workOrderId       String
+  number            Int
+  templateVersionId String
+  responses         Json
+  submittedBy       String
+  submittedAt       DateTime
+  revision          Int
+  workOrder         WorkOrder                     @relation(fields: [workOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  templateVersion   WorkOrderTemplateVersion      @relation(fields: [templateVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  worker            User                          @relation(fields: [submittedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evidence          WorkOrderSubmissionEvidence[]
+  review            WorkOrderReview?
+  history           WorkOrderHistory[]
+
+  @@unique([workOrderId, number])
+}
+
+model WorkOrderSubmissionEvidence {
+  submissionId String
+  fieldId      String
+  evidenceId   String
+  submission   WorkOrderSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evidence     WorkOrderEvidence   @relation(fields: [evidenceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([submissionId, fieldId])
+  @@index([evidenceId])
+}
+
+enum ReviewDecision {
+  APPROVE
+  REQUEST_REVISION
+}
+
+model WorkOrderReview {
+  finalizedById  String?
+  finalizedBy    User?               @relation("WorkOrderReviewFinalizedBy", fields: [finalizedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  draftSavedById String?
+  draftSavedBy   User?               @relation("WorkOrderReviewDraftSavedBy", fields: [draftSavedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  id             String              @id @default(uuid())
+  submissionId   String              @unique
+  reviewerId     String
+  fieldComments  Json                @default("{}")
+  remarks        String?
+  decision       ReviewDecision?
+  draftSavedAt   DateTime?
+  finalizedAt    DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  submission     WorkOrderSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reviewer       User                @relation(fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+}
+
+enum AssignmentRole {
+  WORKER
+  REVIEWER
+}
+
+enum AssignmentEnd {
+  CANCELLED
+  RELEASED
+  REASSIGNED
+  COMPLETED
+}
+
+enum AssignmentRequestType {
+  RELEASE
+  REASSIGNMENT
+}
+
+enum AssignmentRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+  INVALIDATED
+}
+
+model WorkOrderAssignment {
+  endedById    String?
+  endedBy      User?                        @relation("WorkOrderAssignmentEndedBy", fields: [endedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignedById String
+  assignedBy   User                         @relation("WorkOrderAssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  userId       String
+  user         User                         @relation("WorkOrderAssignmentUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  id           String                       @id @default(uuid())
+  workOrderId  String
+  role         AssignmentRole
+  assignedAt   DateTime
+  endedAt      DateTime?
+  endReason    AssignmentEnd?
+  enRouteAt    DateTime?
+  startedAt    DateTime?
+  workOrder    WorkOrder                    @relation(fields: [workOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requests     WorkOrderAssignmentRequest[]
+  history      WorkOrderHistory[]
+
+  @@index([userId, endedAt])
+  @@index([workOrderId, role, assignedAt])
+}
+
+model WorkOrderAssignmentRequest {
+  replacementId     String?
+  replacement       User?                   @relation("WorkOrderAssignmentRequestReplacement", fields: [replacementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolvedById      String?
+  resolvedBy        User?                   @relation("WorkOrderAssignmentRequestResolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  nominatedUserId   String?
+  nominatedUser     User?                   @relation("WorkOrderAssignmentRequestNominatedUser", fields: [nominatedUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requestedById     String
+  requestedBy       User                    @relation("WorkOrderAssignmentRequestRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  id                String                  @id @default(uuid())
+  workOrderId       String
+  assignmentId      String
+  role              AssignmentRole
+  type              AssignmentRequestType
+  status            AssignmentRequestStatus @default(PENDING)
+  reason            String
+  requestedAt       DateTime                @default(now())
+  resolvedAt        DateTime?
+  resolutionReason  String?
+  creationRequestId String
+  workOrder         WorkOrder               @relation(fields: [workOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignment        WorkOrderAssignment     @relation(fields: [assignmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  history           WorkOrderHistory[]
+
+  @@unique([requestedById, creationRequestId])
+  @@index([requestedById, requestedAt])
+  @@index([status, requestedAt])
+  @@index([workOrderId, role, status])
+  @@index([assignmentId])
+}

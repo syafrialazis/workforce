@@ -1,0 +1,146 @@
+{
+  "version": 8,
+  "sources": {
+    "basemap": { "type": "vector", "url": "pmtiles:///maps/archives/jakarta-20261217.pmtiles" }
+  },
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#f1f5f9" } },
+    {
+      "id": "parks",
+      "type": "fill",
+      "source": "basemap",
+      "source-layer": "landuse",
+      "paint": { "fill-color": "#d8efdf" },
+      "filter": [
+        "in",
+        ["get", "kind"],
+        ["literal", ["park", "forest", "wood", "grass", "nature_reserve", "garden"]]
+      ]
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "basemap",
+      "source-layer": "water",
+      "paint": { "fill-color": "#abd7fa" },
+      "filter": ["==", ["geometry-type"], "Polygon"]
+    },
+    {
+      "id": "rivers",
+      "type": "line",
+      "source": "basemap",
+      "source-layer": "water",
+      "paint": { "line-color": "#90c8f6", "line-width": 1.6 },
+      "filter": ["==", ["geometry-type"], "LineString"]
+    },
+    {
+      "id": "buildings",
+      "type": "fill",
+      "source": "basemap",
+      "source-layer": "buildings",
+      "paint": { "fill-color": "#d8e1ed", "fill-outline-color": "#c8d5e5" },
+      "minzoom": 14
+    },
+    {
+      "id": "casing",
+      "type": "line",
+      "source": "basemap",
+      "source-layer": "roads",
+      "paint": {
+        "line-color": "#bdcadd",
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          8,
+          1,
+          14,
+          ["case", ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]], 5, 2],
+          18,
+          ["case", ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]], 18, 9]
+        ]
+      },
+      "filter": ["!=", ["get", "kind"], "rail"],
+      "layout": { "line-join": "round", "line-cap": "round" }
+    },
+    {
+      "id": "streets",
+      "type": "line",
+      "source": "basemap",
+      "source-layer": "roads",
+      "paint": {
+        "line-color": [
+          "case",
+          ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]],
+          "#fff2c9",
+          "#ffffff"
+        ],
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          8,
+          0.5,
+          14,
+          ["case", ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]], 4, 1],
+          18,
+          ["case", ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]], 16, 7]
+        ]
+      },
+      "filter": ["!=", ["get", "kind"], "rail"],
+      "layout": { "line-join": "round", "line-cap": "round" }
+    },
+    {
+      "id": "roads-labels",
+      "type": "symbol",
+      "source": "basemap",
+      "source-layer": "roads",
+      "paint": { "text-color": "#475569", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
+      "minzoom": 14,
+      "filter": ["has", "name"],
+      "layout": {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11,
+        "symbol-placement": "line"
+      }
+    },
+    {
+      "id": "places-labels",
+      "type": "symbol",
+      "source": "basemap",
+      "source-layer": "places",
+      "paint": { "text-color": "#1e3a5f", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
+      "minzoom": 0,
+      "filter": ["has", "name"],
+      "layout": {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 14,
+        "symbol-placement": "point"
+      }
+    },
+    {
+      "id": "pois-labels",
+      "type": "symbol",
+      "source": "basemap",
+      "source-layer": "pois",
+      "paint": { "text-color": "#1e3a5f", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
+      "minzoom": 16,
+      "filter": [
+        "all",
+        ["has", "name"],
+        ["in", ["get", "kind"], ["literal", ["cafe", "bus_stop", "ferry_terminal", "aerodrome"]]]
+      ],
+      "layout": {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 12,
+        "symbol-placement": "point",
+        "icon-image": ["get", "kind"],
+        "text-offset": [0, 1.2],
+        "text-anchor": "top"
+      }
+    }
+  ]
+}

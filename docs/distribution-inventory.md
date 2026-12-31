@@ -1,0 +1,51 @@
+# Proposed source distribution
+
+P8-B update, 2026-12-31. This inventory describes the local source tree after applying the root ignore rules. It includes this document. Recheck the actual release contents and any history intended for publication before sign-off. Ignore rules alone cannot prove what an archive or a repository contains.
+
+| Location | Files | Include                                                                                                                                                                                                                                                                                                                                                  |
+| -------- | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Root     |    22 | .gitattributes, CODE_OF_CONDUCT.md, CONTRIBUTING.md, SECURITY.md, SUPPORT.md, CHANGELOG.md, LICENSE, README.md, AGENTS.md, .env.example, .gitignore, .prettierignore, package.json, package-lock.json, components.json, eslint.config.mjs, next.config.ts, postcss.config.mjs, prettier.config.mjs, prisma.config.ts, tsconfig.json and vitest.config.ts |
+| .github  |     6 | Issue and pull request templates, issue chooser, [CI](../.github/workflows/ci.yml) and [Dependabot](../.github/dependabot.yml)                                                                                                                                                                                                                           |
+| docs     |    46 | Six synthetic [screenshots](screenshots/), [Release notes](release-notes.md), installation, operations, development, feature and security records, including the [database workflow](database-development-workflow.md)                                                                                                                                   |
+| prisma   |    27 | Canonical schema, 15 SQLite migrations, 5 PostgreSQL migrations, both migration locks and 4 PostgreSQL SQL tests                                                                                                                                                                                                                                         |
+| public   |   268 | Static assets, map styles, sprites, glyphs and [notices](../public/maps/licenses/)                                                                                                                                                                                                                                                                       |
+| scripts  |    15 | Bootstrap, provider preparation, synthetic data tooling and isolated test runners                                                                                                                                                                                                                                                                        |
+| src      |   298 | Application and tests including both Excel templates, two report fonts and their [license](../src/lib/work-orders/report/fonts/OFL.txt)                                                                                                                                                                                                                  |
+| Total    |   682 | Proposed source snapshot before final packaging                                                                                                                                                                                                                                                                                                          |
+
+Keep private environments, databases and backups, evidence, source archives, experiments, scratch directories, installed dependencies and build output outside the release. Regenerate the Prisma client and derived PostgreSQL schema using the [provider instructions](configuration.md#generating-the-selected-client). Next.js generates its environment type declarations. Provision local map archives separately using the [basemap guide](maps/local-basemaps.md).
+
+## Third-party materials
+
+The [MIT license](../LICENSE) applies to Workforce's original code and documentation. Retain the following notices with the corresponding assets.
+
+| Material                                | Source distribution record                                                                                                                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Noto Sans Regular and Bold report fonts | [Report font notice and SIL OFL 1.1](../src/lib/work-orders/report/fonts/OFL.txt)                                                                                                                                  |
+| Noto Sans map glyphs                    | [Separate map font notice and SIL OFL 1.1](../public/maps/licenses/OFL.txt)                                                                                                                                        |
+| Map sprites                             | [Mapzen icon notice and MIT terms](../public/maps/licenses/icons.txt)                                                                                                                                              |
+| MapLibre and PMTiles runtime libraries  | [MapLibre BSD notice](../public/maps/licenses/maplibre.txt) and [PMTiles BSD notice](../public/maps/licenses/pmtiles.txt)                                                                                          |
+| Separately provisioned basemap          | Keep [data notices](../public/maps/licenses/data.txt), visible credits and the [source and extraction record](maps/local-basemaps.md#release-record) with the selected data. Recheck terms if changing the source. |
+
+The R3 review compared local notices and the license metadata of 30 direct runtime dependencies in the lockfile. Review the full dependency and native library notices separately if shipping compiled bundles, installers or container images. The [PDF guide](features/completed-work-order-pdf.md) records the Sharp and libvips components.
+
+## Installation defaults and original assets
+
+On 2026-12-31 the project owner confirmed that [logo.svg](../public/branding/logo.svg) and [workforce.svg](../public/branding/workforce.svg) are original Workforce assets. The owner also confirmed that [jakarta.json](../public/maps/styles/jakarta.json) was developed for Workforce. Include all three with the source. The style uses separately licensed glyphs, sprites and map data. Preserve their notices and attribution.
+
+[The example environment](../.env.example) explicitly disables maps for installations without the separately provisioned archive. Both [clean installations](deployment/installation-acceptance.md) passed with maps disabled on the 662-file R4-B snapshot. R4-F added the acceptance record and R5-B added the [changelog](../CHANGELOG.md). R5-C added the release notes. R5-E recorded [evaluation acceptance](release-notes.md) in the existing documentation. P1 added repository metadata and local file exclusions. P2 added four community guides and linked them from the README. P3 added five application captures and one rendered PDF page from an isolated synthetic SQLite installation. P4 added GitHub contribution templates. P5 and P6 added CI and dependency update configuration. Confirm the default branch, Actions permissions, hosted job results and Dependabot status on GitHub. P8-B added LF normalization and explicit binary handling in .gitattributes. Recalculate the fingerprint for any publication package.
+
+## Public documentation review
+
+Keep the installation guides, feature references, security boundaries and verification limits available to users. Separate local development instructions from live deployment procedures. Treat the implementation plans, acceptance logs and AGENTS.md as maintainer material. Review these for site-specific information before publishing history or a source archive. Keep historical results dated and distinguish them from current site acceptance.
+
+R3 found one worksheet row in each bundled workbook and no formula elements or external link parts. Keep both templates with the source. Repeat the check if the files change. The ignored local map archive must be provisioned separately or maps disabled.
+
+## Before publication
+
+- Verify a confidential channel for [security reports](../SECURITY.md) and conduct concerns. Enable private vulnerability reporting when the repository becomes public and check that the reporting option is visible to an external contributor. Confirm the issue chooser, support links and pull request template work on the default branch. Confirm Issues is available for [ordinary support](../SUPPORT.md).
+- Review files independently of ignore rules. In particular, review existing history, custom evidence paths and any archives, logs, credentials and database exports before sharing.
+
+- Review the exact candidate for private material, including local paths, historical notes and bundled workbook contents. Decide whether maintainer instructions and internal planning records belong in the public source. Preserve linked documentation when preparing any smaller archive.
+- Keep the [project license](../LICENSE) and third-party notices together with the files they cover. Review map attribution and redistribution terms for any extra assets.
+- Verify clean generation, installation and builds from that candidate for both providers. Record the identifier and release decision under [REL-01](security/security-remediation-tracker.md).

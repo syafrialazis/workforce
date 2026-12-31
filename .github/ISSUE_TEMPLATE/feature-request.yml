@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest an improvement to a Workforce workflow
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use fictional examples and leave out personal data, credentials and internal files.
+        Report suspected vulnerabilities through the [security policy](https://github.com/syafrialazis/workforce/security/policy).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Who needs this change and why?
+      description: Describe the role, task and current obstacle.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should the user be able to do?
+      description: Give one example of a successful outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Current workaround or alternatives
+  - type: textarea
+    id: impact
+    attributes:
+      label: Effects on other roles, existing records or installations

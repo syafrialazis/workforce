@@ -1,0 +1,8 @@
+.next/
+.pdf-poc/
+node_modules/
+.sqlite-test-*/
+src/generated/
+next-env.d.ts
+package-lock.json
+prisma/*.db*

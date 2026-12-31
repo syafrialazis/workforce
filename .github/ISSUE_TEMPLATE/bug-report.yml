@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a reproducible problem with Workforce
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a suspected vulnerability, follow the [security policy](https://github.com/syafrialazis/workforce/security/policy) instead.
+        Use synthetic examples. Omit credentials, cookies, employee details, internal addresses, raw logs, evidence, workbooks and database exports.
+  - type: input
+    id: version
+    attributes:
+      label: Workforce version
+      placeholder: 1.0.0-rc.1
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Server operating system and version
+      placeholder: Windows Server 2022 or Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database provider
+      options:
+        - PostgreSQL
+        - SQLite
+        - Unknown or not applicable
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version, if applicable
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the user role, starting state and actions in order.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Summarize the error and how often it happens.
+    validations:
+      required: true
