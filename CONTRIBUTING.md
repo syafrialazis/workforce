@@ -21,6 +21,12 @@ The Windows PostgreSQL job also runs `npm run test:postgresql` with PostgreSQL 1
 
 ## Dependency updates
 
+CI uses npm 11.21.3 with `--strict-allow-scripts`. The version-specific approvals in [package.json](package.json) cover Argon2 and SQLite native bindings, Prisma's runtime check and the Prisma engine download. Native downloads may require network access beyond the npm registry.
+
+When a dependency changes, run `npm install-scripts ls` and inspect the new lifecycle scripts, downloads and build steps before approving the exact version. Remove obsolete approvals and include policy changes in the same review. Reproduce CI in a fresh checkout with `npm ci --include=dev --strict-peer-deps --strict-allow-scripts --no-fund`. Avoid blanket approvals. The optional macOS-only fsevents package is outside the Windows and Linux policy.
+
+The repository restricts external Actions to `actions/checkout` and `actions/setup-node` and requires full commit hashes for actions. Verify the upstream commit when updating either action. Review any additional action and its required permissions before changing the repository settings.
+
 [Dependabot](.github/dependabot.yml) checks npm and GitHub Actions weekly on Mondays at 09:00 Jakarta time. Related minor and patch updates may share a pull request. Review each proposal manually, including lockfile changes, peer compatibility and native bindings. Keep actions pinned to reviewed commit hashes. No automatic merge is configured here.
 
 Review [the Prisma override](docs/security/prisma-effect.md) and [existing deferrals](docs/release-notes.md) before accepting changes to the database stack. Treat new advisories independently. Maintainers should verify Dependabot alerts and security update settings separately on GitHub.
