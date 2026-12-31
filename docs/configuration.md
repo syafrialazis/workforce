@@ -58,14 +58,49 @@ The application and administrator bootstrap pass structured settings to the sele
 
 Use Node.js 26 and npm 11 from the project root. PowerShell users can substitute `npm.cmd` for `npm`. Keep the selected application provider and its generated client in place.
 
-| Command                   | Purpose                                                                                                          |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`             | Start the app against the configured development database. Use the exact origin in `NEXTAUTH_URL`.               |
-| `npm test`                | Compile the PDF worker and run the isolated SQLite regression suite once.                                        |
-| `npm run test:watch`      | Run the same suite in watch mode. Press `q` to close and release the temporary client.                           |
-| `npm run check`           | Validate the selected schema, generate route types, type check, lint, check formatting and run regression tests. |
-| `npm run build`           | Build for the selected application provider.                                                                     |
-| `npm run test:postgresql` | Run the separate [PostgreSQL 17 integration and recovery suite](#postgresql-17-verification-and-staging).        |
+#### Run the application
+
+After [local setup](../README.md#local-setup), use `npm run dev -- --hostname localhost` for interactive development. It writes a Next.js cache and uses the configured database. For a production-mode check, stop development, run `npm run build` to create the optimized output, then `npm run start -- --hostname localhost` to serve it. Rebuild after source changes. Both servers can write real records, so use a dedicated development target.
+
+#### Prepare the database
+
+| Command                | When to use it                                                                                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run db:validate`  | Check the selected schema without applying migrations. PostgreSQL uses a derived schema.                                                                                                                                             |
+| `npm run db:generate`  | Generate the provider client after installation, schema edits or switching providers. No records move.                                                                                                                               |
+| `npm run admin:create` | Create a permanent first administrator interactively on a migrated database. Stops if an administrator exists.                                                                                                                       |
+| `npm run db:studio`    | Inspect the configured database locally. Edits persist. Keep the interface private and close it when finished.                                                                                                                       |
+| `npm run db:migrate`   | Author migrations only on an approved disposable development target. Prisma may request a reset that destroys data. Stop and investigate drift. Follow the [provider workflow](database-development-workflow.md) for shared changes. |
+
+For installation, apply committed migrations with [migrate deploy](../README.md#apply-the-migrations). Verify the target first.
+
+#### Check a change
+
+Run `npm run check` for schema validation, type checking, lint, formatting verification and one regression run. Run the build and PostgreSQL integration separately. To narrow down failures, pick the relevant command.
+
+| Command                   | Scope and output                                                                                                                                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`       | Generate Next.js route types and run TypeScript without emitting application JavaScript.                                                                                                                        |
+| `npm run lint`            | Run ESLint with zero warnings allowed.                                                                                                                                                                          |
+| `npm run format:check`    | Check Prettier formatting without rewriting source.                                                                                                                                                             |
+| `npm run format`          | Rewrite supported files across the project. Review local edits before and after.                                                                                                                                |
+| `npm run report:compile`  | Compile the PDF worker into `node_modules/.cache/workforce-report`. Both Vitest commands do this automatically.                                                                                                 |
+| `npm test`                | Run Vitest once using isolated SQLite databases regardless of the application provider.                                                                                                                         |
+| `npm run test:watch`      | Rerun tests as files change. Press `q` to release temporary resources. Restart after worker changes.                                                                                                            |
+| `npm run test:postgresql` | Run the [PostgreSQL 17 integration and recovery suite](#postgresql-17-verification-and-staging) as an ordinary OS user with server tools on PATH. It starts a temporary local cluster without site credentials. |
+
+#### Explore synthetic records
+
+On Windows with SQLite selected and generated, create the isolated verification dataset and then check it.
+
+```sh
+npm run seed:demo -- --profile=verification
+npm run verify:demo -- --profile=verification
+```
+
+The seed creates a separate database and evidence files that remain after the command exits. Verification checks the chosen dataset. The larger performance profile also uses separate storage. **Demonstration writes to the existing migrated development database and evidence directory.** Review [profiles, dry run and recovery](synthetic-data.md) before opting in.
+
+#### Manage generated files
 
 After schema changes, stop watchers, validate and regenerate the application client, then restart watchers. Test clients are generated once per run on first use. A forced stop may leave a private `.sqlite-test-*` directory. New runs ignore it. Never bulk-delete scratch directories while other runs may be active.
 

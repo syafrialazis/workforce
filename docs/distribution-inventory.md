@@ -1,6 +1,6 @@
 # Proposed source distribution
 
-P8-B update, 2026-12-31. This inventory describes the local source tree after applying the root ignore rules. It includes this document. Recheck the actual release contents and any history intended for publication before sign-off. Ignore rules alone cannot prove what an archive or a repository contains.
+On 2027-01-01 the reviewed development snapshot at `c6cec2a` contained 683 files. See the [distribution review](security/security-remediation-tracker.md) for the history review and [release notes](release-notes.md) for CI coverage. It includes this document. Recheck the actual release contents and any history intended for publication before sign-off. Ignore rules alone cannot prove what an archive or a repository contains.
 
 | Location | Files | Include                                                                                                                                                                                                                                                                                                                                                  |
 | -------- | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
